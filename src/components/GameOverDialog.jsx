@@ -3,18 +3,29 @@ import { useGameStore } from '../store/useGameStore'
 import './GameOverDialog.css'
 
 const COLOR_NAMES = { w: 'White', b: 'Black' }
+const REASONS = {
+  checkmate: 'By checkmate.',
+  'king lost': 'The losing king was captured or destroyed.',
+  'own king destroyed': 'The losing side destroyed its own king.',
+  'king resurrected': 'Both kings were destroyed, and only one came back.',
+  'both kings destroyed': 'Both kings were destroyed.',
+  stalemate: 'By stalemate.',
+  'insufficient material': 'Neither side can checkmate.',
+  'threefold repetition': 'By threefold repetition.',
+  'the fifty-move rule': 'By the fifty-move rule.',
+}
 
 function GameOverDialog() {
-  const result = useGameStore((s) => s.result)
-  const moveCount = useGameStore((s) => s.history.length)
+  const result = useGameStore((s) => s.game.result)
+  const gameId = useGameStore((s) => s.gameId)
   const resetGame = useGameStore((s) => s.resetGame)
-  // Which finished game (by move count) was closed, so a new one still pops up.
+  // Which finished game was closed, so a new one still pops up.
   const [closedAt, setClosedAt] = useState(null)
 
-  if (!result || closedAt === moveCount) return null
+  if (!result || closedAt === gameId) return null
 
   const title = result.winner ? `${COLOR_NAMES[result.winner]} wins!` : 'Draw!'
-  const detail = result.winner ? `By checkmate.` : `By ${result.reason}.`
+  const detail = REASONS[result.reason] ?? `By ${result.reason}.`
 
   return (
     <div className="dialog-backdrop">
@@ -25,7 +36,7 @@ function GameOverDialog() {
           <button type="button" className="big-button" onClick={resetGame}>
             Play again
           </button>
-          <button type="button" className="big-button" onClick={() => setClosedAt(moveCount)}>
+          <button type="button" className="big-button" onClick={() => setClosedAt(gameId)}>
             View board
           </button>
         </div>

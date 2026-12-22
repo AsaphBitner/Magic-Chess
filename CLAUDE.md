@@ -4,45 +4,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Magic Chess is chess with one-use spell cards. **Standard chess is fully implemented; no spells exist in the code yet.** They are only designed, in the documents below. It is a client-only React 19 + Vite + Zustand app in plain JavaScript (no TypeScript), with two players sharing one screen.
+Magic Chess is chess with one-use spell cards. Standard chess and all 19 spells are implemented, following the rulings in the documents below. Each player gets three random cards per game (the New game window can turn spells off). It is a client-only React 19 + Vite + Zustand app in plain JavaScript (no TypeScript): two players share one screen, or one plays a bot.
 
 ## Commands
 
 ```
 npm install
-npm run dev       # dev server
-npm run build     # production build to dist/ (gitignored)
+npm run dev       # dev server (first copies the Stockfish engine into public/stockfish/)
+npm run build     # production build to dist/ (gitignored); also copies the engine
 npm run preview   # serve the production build
 npm run lint      # oxlint
 ```
 
-There is no test framework or test script. `src/chess/rules.js` has no imports, so it can be exercised directly from Node.
+There is no test framework or test script. `src/magic/` and `src/bot/magicBot.js` import nothing but each other (with `.js` extensions), so they can be exercised directly from Node, e.g. by playing bot-vs-bot games through `nextBotAction` with no Stockfish (`engineMove` = `null`).
 
 ## Spell design documents
 
 - `SPELLS.md`: the original spell list and general rules.
 - `RULINGS.md`: decisions made while reviewing that list. **Where the two disagree, RULINGS.md wins.** It also renames some spells (e.g. "Stop Offensive Spells" became "Block Opponent Spells") and tracks undecided points under "Open" headings.
 
-Read the spell's entry in both files, plus "General rules" and "Spell interactions" in RULINGS.md, before implementing it. So far only Teleport's interactions with other spells have been reviewed.
+Read the spell's entry in both files, plus "General rules" and "Spell interactions" in RULINGS.md, before implementing it. Every spell has now been reviewed against the others.
 
 ## Architecture
 
 Three layers, each depending only on the ones before it:
 
-1. **`src/chess/rules.js`**: pure rules engine with no React or store access. Functions take a *position* (`{ board, turn, castling, enPassant, halfmoveClock }`) and return new values without mutating it. The comment at the top of the file defines the position and move formats.
-2. **`src/store/useGameStore.js`**: the Zustand store. It holds the position fields at its top level, so the whole state can be passed to the engine as a position, alongside history, captured pieces, repetition counts and `result`. `movePiece` is the only way a move gets played: it checks legality, applies the move, then computes the result.
-3. **`src/components/`**: the UI. `Chessboard.jsx` handles both click-to-move and drag, and holds promotions in local state until a piece is picked, calling `movePiece` only then.
+1. **`src/magic/`**: the pure rules engine, with no React or store access. `spells.js` is the spell catalog (name, power, summary, and the targeting `steps` the UI walks through). `engine.js` holds the whole game as one plain, serializable state object, defined in the comment at its top. Its actions (`playMove`, `castSpell`, `endTurn`, `acceptResult`) return a new state or throw `RuleError`. A turn can hold several spells and moves, so it only ends when `endTurn` is called or the engine ends it itself (`canEndTurn` and `movesRemaining` say where a turn stands). A game-ending result that a spell could still undo opens a `window` for that player instead of setting `result`.
+2. **`src/store/useGameStore.js`**: the Zustand store. It holds the engine state as `game`, plus UI state (`selected`, `targeting` while a spell is being aimed, `notice`), and `players` (`{ w, b }`, each `{ type: 'guest' | 'bot' | 'user', name, country? }`), which survives new games. Every change to the game goes through its actions, which call the engine.
+   **`src/store/useGameLog.js`** keeps every finished or abandoned game (players, result, moves) in localStorage under `magic-chess-log`. There are no accounts or server yet; Supabase is the planned backend.
+   **`src/bot/`** plays computer opponents. `stockfish.js` drives Stockfish 19 (lite, single-threaded; GPL-3.0) in a Web Worker over UCI. `levels.js` defines the difficulty levels, including how each uses spells. `magicBot.js` decides one action at a time: it judges spells by trying them in the engine and scoring the result, and takes moves from Stockfish (restricted with `searchmoves` to moves Magic Chess allows) only when `isStandardPosition` says Stockfish can read the position, otherwise choosing by material. `useBotPlayer.js` runs it whenever a bot is to act and applies the action through the store, so our rules stay in charge. The engine files are copied from `node_modules` by `scripts/copy-stockfish.mjs` and are gitignored. The GPL credit and source links in the page footer must stay.
+3. **`src/components/`**: the UI. `Chessboard.jsx` handles click-to-move, drag and spell targeting, and holds promotions in local state until a piece is picked. `SpellPanel.jsx` shows the hands (a bot's cards face down), `TurnControls.jsx` the aiming bar, End turn and the 30-second windows, and `MoveList.jsx` the moves (spells aren't written down).
 
 ### Conventions
 
-- Pieces are two-character strings such as `'wp'` and `'bk'`; empty squares are `null`.
+- Pieces are objects with a stable `id`, color `c`, type `t`, and the history some rulings need (`originalType`, `origin`, `moved`, `back`); empty squares are `null`.
 - Squares are `{ row, col }`, with row 0 = rank 8 and col 0 = file a. White moves toward lower rows. Flipping the board affects rendering only, never coordinates.
-- `captured.w` lists pieces captured *by* White, not White's lost pieces.
+- Flags come from the `flag-icons` package (`fi fi-<iso code>` classes); `vite.config.js` keeps its images out of the stylesheet.
+- `graveyard.w` lists White's *lost* pieces (for Resurrection).
 
 ### Things to watch
 
-- **Moves and attacks are computed separately.** `pseudoMoves` generates moves, while `isAttacked` independently detects attacks for check, castling and king safety. A change to how a piece captures must be made in both.
-- **Pieces have no identity or history.** A pawn's double step depends only on it being on its start row, and nothing records a piece's origin or last square. Several rulings need that information (e.g. no double step for summoned pawns, Resurrection squares).
-- **State is persisted** to localStorage under `magic-chess`. When changing the shape of the stored state, bump `version` in the store; `migrate` then starts a fresh game and keeps only `flipped`.
+- **Moves and attacks are computed separately.** `pseudoMoves` generates moves, while `isAttacked` independently detects attacks for check, castling and king safety. A change to how a piece captures (e.g. a new spell effect) must be made in both.
+- **Stockfish only knows standard chess.** Never give it a position `isStandardPosition` rejects, and keep filtering its candidate moves.
+- **State is persisted** to localStorage under `magic-chess`. When changing the shape of the stored state, bump `version` in the store; `migrate` then starts a fresh game and keeps only `flipped` and `players`.
 - **Pointer handlers in `Chessboard.jsx` are registered once on `window`**, in an effect with no dependencies. They must read current state through `useGameStore.getState()` and refs, not through values captured from render.
-- **`GameOverDialog.jsx` shows "By checkmate" for every win**, ignoring `result.reason`, so new ways of winning (e.g. king capture) need a change there.
+- **New result reasons** need a text in the `REASONS` map in `GameOverDialog.jsx`.

@@ -1,0 +1,170 @@
+.spell-panel {
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+  text-align: left;
+}
+
+.spell-panel h2 {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  font-size: 1.1rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.hand {
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-left: 3px solid transparent;
+}
+
+.hand + .hand {
+  border-top: 1px solid var(--border);
+}
+
+.hand.active {
+  border-left-color: var(--accent);
+}
+
+.hand h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--text-h);
+}
+
+.hand .count {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.card:enabled:hover {
+  border-color: var(--accent);
+}
+
+.card:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.card.aiming {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  opacity: 1;
+}
+
+.card-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.card-power {
+  font-size: 0.55rem;
+  letter-spacing: 1px;
+  color: var(--accent);
+  align-self: center;
+}
+
+.card-summary {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.card.back {
+  height: 1.6rem;
+  cursor: default;
+  background: repeating-linear-gradient(45deg, var(--accent-bg) 0 6px, transparent 6px 12px);
+}
+
+.hand .reveal {
+  margin-top: 0.45rem;
+  width: 100%;
+}
+
+.in-play,
+.cast-log {
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-top: 2px solid var(--border);
+}
+
+.in-play h3,
+.cast-log h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: var(--text-h);
+}
+
+.in-play .empty,
+.cast-log .empty {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.in-play ul,
+.cast-log ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-h);
+}
+
+.in-play li {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.15rem 0;
+}
+
+.in-play .icon {
+  flex: none;
+  width: 1.1rem;
+  text-align: center;
+}
+
+.in-play .effect-block {
+  color: #ef5350;
+}
+
+.cast-log ol {
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.cast-log li {
+  padding: 0.15rem 0.3rem;
+  border-radius: 4px;
+}
+
+.cast-log li.latest {
+  background: var(--accent-bg);
+}
+
+.cast-log .when {
+  margin-right: 0.4rem;
+  font-weight: 600;
+  color: var(--accent);
+}

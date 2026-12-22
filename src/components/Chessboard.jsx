@@ -1,15 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
-import { findKing, inCheck, legalMoves } from '../chess/rules'
+import { activeConditions } from '../magic/describe'
+import {
+  armorOf,
+  findKing,
+  inCheck,
+  isFrozen,
+  isGhost,
+  legalMovesFrom,
+  mineAt,
+  movableAt,
+  sameSquare,
+  spellStepOptions,
+} from '../magic/engine'
 import './Chessboard.css'
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 const INDICES = [0, 1, 2, 3, 4, 5, 6, 7]
 const PROMOTION_CHOICES = ['q', 'r', 'b', 'n']
+const BOARD_STEPS = ['ownPiece', 'enemyPiece', 'anyPiece', 'emptySquare', 'square', 'snipeTarget', 'adjacent']
 
 // Solid glyphs for both colors (CSS colors them); ︎ stops Windows from drawing emoji.
 const GLYPHS = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
-const glyphOf = (piece) => GLYPHS[piece[1]] + '︎'
+const glyphOf = (piece) => GLYPHS[piece.t] + '︎'
 
 // Board row 0 is rank 8, row 7 is rank 1; col 0 is file a.
 const rankOf = (row) => 8 - row
@@ -17,7 +30,8 @@ const squareName = (row, col) => FILES[col] + rankOf(row)
 // a1 (row 7, col 0) must be dark → dark when row + col is odd.
 const isDark = (row, col) => (row + col) % 2 === 1
 
-const sameSquare = (a, b) => a && b && a.row === b.row && a.col === b.col
+// People can't move during a bot's turn, or while a game-ending result waits on a spell.
+const humanCanMove = (s) => !s.game.result && !s.game.window && s.players[s.game.turn].type !== 'bot'
 
 // How far (px) the pointer must travel before a press becomes a drag.
 const DRAG_THRESHOLD = 4
@@ -29,12 +43,35 @@ function squareAt(x, y) {
   return el ? { row: Number(el.dataset.row), col: Number(el.dataset.col) } : null
 }
 
-function Piece({ piece, className = '', style }) {
+// The squares a spell being aimed may target next, or null if its next choice isn't a square.
+function targetSquares(game, targeting) {
+  if (!targeting || targeting.needsPromotion) return null
+  const next = spellStepOptions(game, targeting.spell, targeting.params)
+  return next && BOARD_STEPS.includes(next.step.kind) ? next.options : null
+}
+
+// Small icons on a piece under a spell effect, so both players can see it at a glance.
+function Badges({ game, piece }) {
+  const icons = [
+    isFrozen(game, piece) && ['frozen', '❄'],
+    armorOf(game, piece) && ['armored', '🛡'],
+    isGhost(game, piece) && ['ghosted', '👻'],
+  ].filter(Boolean)
+  if (!icons.length) return null
   return (
-    <span
-      className={`piece ${piece[0] === 'w' ? 'white' : 'black'} ${className}`}
-      style={style}
-    >
+    <span className="badges" aria-label={icons.map(([kind]) => kind).join(', ')}>
+      {icons.map(([kind, icon]) => (
+        <span key={kind} className={`badge ${kind}`}>
+          {icon}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export function Piece({ piece, className = '', style }) {
+  return (
+    <span className={`piece ${piece.c === 'w' ? 'white' : 'black'} ${className}`} style={style}>
       {glyphOf(piece)}
     </span>
   )
@@ -42,11 +79,10 @@ function Piece({ piece, className = '', style }) {
 
 function Chessboard() {
   const flipped = useGameStore((s) => s.flipped)
-  const board = useGameStore((s) => s.board)
-  const turn = useGameStore((s) => s.turn)
-  const castling = useGameStore((s) => s.castling)
-  const enPassant = useGameStore((s) => s.enPassant)
+  const game = useGameStore((s) => s.game)
   const selected = useGameStore((s) => s.selected)
+  const targeting = useGameStore((s) => s.targeting)
+  const { board, turn } = game
 
   // Visual drag state: { from, piece, x, y, over }
   const [drag, setDrag] = useState(null)
@@ -76,18 +112,30 @@ function Chessboard() {
       cancelDrag()
       openPromotion(null)
       store().clearSelection()
+      store().cancelTargeting()
     }
     const isBusy = () =>
-      pressRef.current !== null || promotionRef.current !== null || store().selected !== null
+      pressRef.current !== null ||
+      promotionRef.current !== null ||
+      store().selected !== null ||
+      store().targeting !== null
 
     // Promotions wait for the picker; everything else plays immediately.
     const tryMove = (from, to) => {
       const s = store()
-      const move = legalMoves(s, from).find((m) => sameSquare(m.to, to))
+      const move = legalMovesFrom(s.game, from).find((m) => sameSquare(m.to, to))
       if (!move) return false
+      const mover = movableAt(s.game, from)
+      if (move.ontoGhost && mover.t === 'k') {
+        // eslint-disable-next-line no-alert
+        if (!window.confirm('Your king will be destroyed when the ghost turns solid, and you will lose. Move anyway?')) {
+          s.clearSelection()
+          return true
+        }
+      }
       if (move.promotion) {
         s.clearSelection()
-        openPromotion({ from, to, color: s.turn })
+        openPromotion({ from, to, color: s.game.turn })
       } else {
         s.movePiece(from, to)
       }
@@ -96,9 +144,14 @@ function Chessboard() {
 
     const handleClick = (sq) => {
       const s = store()
-      if (s.result) return
-      const piece = s.board[sq.row][sq.col]
-      const ownPiece = piece && piece[0] === s.turn
+      if (s.targeting) {
+        const options = targetSquares(s.game, s.targeting)
+        if (options?.some((o) => sameSquare(o, sq))) s.chooseTarget(sq)
+        return
+      }
+      if (!humanCanMove(s)) return
+      const piece = movableAt(s.game, sq)
+      const ownPiece = piece && piece.c === s.game.turn
       if (s.selected) {
         if (sameSquare(s.selected, sq)) s.clearSelection()
         else if (tryMove(s.selected, sq)) return
@@ -207,10 +260,10 @@ function Chessboard() {
     const sq = squareAt(e.clientX, e.clientY)
     if (!sq) return
     e.preventDefault() // no text selection or native image drag
-    const { result } = useGameStore.getState()
-    const piece = board[sq.row][sq.col]
-    // Only the side to move can drag, and only while the game is on.
-    const movable = !result && piece && piece[0] === turn
+    const state = useGameStore.getState()
+    const piece = movableAt(state.game, sq)
+    // Only a human side to move can drag, only while the game is on, and not while aiming a spell.
+    const movable = !state.targeting && humanCanMove(state) && piece && piece.c === state.game.turn
     if (movable) setPressedFrom(sq) // show its legal moves right away
     pressRef.current = {
       from: sq,
@@ -235,17 +288,41 @@ function Chessboard() {
   // Squares the dragged, pressed or selected piece may move to.
   const activeFrom = drag?.from ?? pressedFrom ?? selected
   const targets = useMemo(
-    () =>
-      activeFrom
-        ? legalMoves({ board, turn, castling, enPassant }, activeFrom).map((m) => m.to)
-        : [],
-    [activeFrom, board, turn, castling, enPassant]
+    () => (activeFrom ? legalMovesFrom(game, activeFrom).map((m) => m.to) : []),
+    [activeFrom, game]
   )
-  const checkedKing = inCheck(board, turn) ? findKing(board, turn) : null
+  const spellTargets = useMemo(() => targetSquares(game, targeting), [game, targeting])
+  const checkedKing = inCheck(game, board, turn) ? findKing(board, turn) : null
+  const sitters = game.turnInfo?.sitters ?? {}
+
+  // Spell effects on squares, explained when hovered, and the squares of the latest spell cast,
+  // highlighted until the end of the following turn.
+  const castLog = useGameStore((s) => s.castLog)
+  const effectNotes = useMemo(() => {
+    const notes = {}
+    for (const c of activeConditions(game)) {
+      for (const sq of c.squares ?? []) {
+        const key = `${sq.row},${sq.col}`
+        notes[key] = notes[key] ? `${notes[key]}\n${c.text}` : c.text
+      }
+    }
+    return notes
+  }, [game])
+  const lastCast = castLog.at(-1)
+  const castMarks = lastCast && lastCast.turn >= game.turns.length - 1 ? lastCast.squares : []
 
   // Flipping reverses both axes, so a1 ends up top-right.
   const rows = flipped ? [...INDICES].reverse() : INDICES
   const cols = flipped ? [...INDICES].reverse() : INDICES
+
+  const pieceClasses = (piece) =>
+    [
+      isFrozen(game, piece) && 'frozen',
+      armorOf(game, piece) && 'armored',
+      isGhost(game, piece) && 'ghost',
+    ]
+      .filter(Boolean)
+      .join(' ')
 
   return (
     <div className="board-frame">
@@ -256,7 +333,7 @@ function Chessboard() {
       </div>
 
       <div
-        className="board"
+        className={`board${spellTargets ? ' aiming' : ''}`}
         onPointerDown={onBoardPointerDown}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -264,14 +341,18 @@ function Chessboard() {
           cols.map((col) => {
             const sq = { row, col }
             const piece = board[row][col]
+            const sitter = sitters[`${row},${col}`]
             const classes = [
               'square',
               isDark(row, col) ? 'dark' : 'light',
               sameSquare(selected, sq) && 'selected',
               targets.some((t) => sameSquare(t, sq)) && 'legal',
+              spellTargets?.some((t) => sameSquare(t, sq)) && 'spell-target',
               sameSquare(checkedKing, sq) && 'in-check',
               drag && sameSquare(drag.over, sq) && 'drop-target',
+              castMarks.some((t) => sameSquare(t, sq)) && 'last-cast',
             ]
+            const note = effectNotes[`${row},${col}`]
             return (
               <div
                 key={squareName(row, col)}
@@ -279,11 +360,22 @@ function Chessboard() {
                 data-square={squareName(row, col)}
                 data-row={row}
                 data-col={col}
+                title={note}
               >
+                {mineAt(game, sq) && <span className="mine" />}
                 {piece && (
                   <Piece
                     piece={piece}
-                    className={drag && sameSquare(drag.from, sq) ? 'origin' : ''}
+                    className={`${pieceClasses(piece)} ${
+                      (drag && sameSquare(drag.from, sq) && !sitter) || sitter ? 'origin' : ''
+                    }`}
+                  />
+                )}
+                {piece && <Badges game={game} piece={piece} />}
+                {sitter && (
+                  <Piece
+                    piece={sitter}
+                    className={`sitter ${drag && sameSquare(drag.from, sq) ? 'origin' : ''}`}
                   />
                 )}
               </div>
@@ -299,7 +391,7 @@ function Chessboard() {
             <div>
               {PROMOTION_CHOICES.map((type) => (
                 <button key={type} type="button" onClick={() => choosePromotion(type)}>
-                  <Piece piece={promotion.color + type} />
+                  <Piece piece={{ c: promotion.color, t: type }} />
                 </button>
               ))}
             </div>

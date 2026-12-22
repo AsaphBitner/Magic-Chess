@@ -6,8 +6,46 @@
   padding: 3rem 1rem;
 }
 
+.game {
+  display: grid;
+  grid-template-columns: auto 270px;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The side column matches the board column's height; the move list scrolls inside it. */
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.side-column > .move-list {
+  flex: 1;
+  min-height: 8rem;
+}
+
+@media (max-width: 900px) {
+  .game {
+    grid-template-columns: auto;
+  }
+
+  .side-column > .move-list {
+    max-height: 14rem;
+  }
+}
+
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
 }
 
@@ -25,4 +63,21 @@
 
 .big-button:hover {
   border-color: var(--accent);
+}
+
+.notice {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.credits {
+  margin-top: auto;
+  padding-top: 2rem;
+  font-size: 0.8rem;
+}
+
+.credits a {
+  color: var(--accent);
 }

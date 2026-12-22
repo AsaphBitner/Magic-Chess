@@ -1,0 +1,49 @@
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.player-bar.to-move {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.side-swatch {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+}
+
+.side-swatch.white {
+  background: #fff;
+}
+
+.side-swatch.black {
+  background: #222;
+}
+
+.flag {
+  width: 1.6em;
+  line-height: 1.2em;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.player-type {
+  font-weight: 400;
+  color: var(--text);
+}
+
+.to-move-label {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--accent);
+}

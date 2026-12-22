@@ -4,14 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-stockfish.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-stockfish.mjs",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "flag-icons": "^7.9.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "stockfish": "^19.0.2",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

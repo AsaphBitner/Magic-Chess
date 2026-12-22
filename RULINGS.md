@@ -452,9 +452,21 @@ _Formerly "Stop Offensive Spells"; reworked._
 
 - **Landmine.** You can push an enemy piece onto a mine, which destroys both, but never the king.
 - **Magic Armor.** An armored piece can't be moved by Mind control, and you can't push an enemy piece onto your own armored piece.
-- **Off the edge.** If you cast Off the edge first, Mind control can push an enemy piece around the edge of the board (e.g. from h5 to a5).
+- **Off the edge.** If you cast Off the edge first, Mind control can push an enemy piece around the edge of the board (e.g. from h5 to a5). That uses up the wrap: your own move that turn can't wrap too.
 - **Teleport, Freeze Piece, Early promotion.** See those spells' sections.
 
 **Open**
 
-- If Mind control uses Off the edge to wrap, can your own move that turn wrap too?
+- _(nothing)_
+
+### Other spell combinations
+
+**Agreed**
+
+- **En passant onto a mine.** If the square a pawn skipped holds a mine, an en passant capture happens as normal: the double-stepped pawn is captured, then your pawn is destroyed by the mine, and the mine is gone.
+- **Hello Pawn, then Shapeshift.** You may summon a pawn and shapeshift it in the same turn.
+- **Block Opponent Spells and the 30-second window.** If the blocked player gets the window (after a stalemate or losing their king), their spells are still blocked, except Turn Back Time and Resurrection of their king.
+
+**Open**
+
+- _(nothing)_

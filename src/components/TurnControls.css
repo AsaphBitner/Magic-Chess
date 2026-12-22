@@ -1,0 +1,74 @@
+.turn-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1rem;
+}
+
+.turn-controls .notice {
+  padding: 0.35rem 0.9rem;
+  border-radius: 8px;
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.decision,
+.aiming-bar,
+.turn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--accent-border);
+  border-radius: 10px;
+  color: var(--text-h);
+}
+
+.decision {
+  border-color: #e53935;
+}
+
+.decision .timer {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: #e53935;
+}
+
+.choices {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.choices button {
+  display: flex;
+  padding: 0.2rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #f0d9b5;
+  cursor: pointer;
+}
+
+.choices button:hover {
+  border-color: var(--accent);
+}
+
+.choices .piece {
+  font-size: 2rem;
+}
+
+.small-button {
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.small-button:hover {
+  border-color: var(--accent);
+}

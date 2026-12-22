@@ -1,0 +1,66 @@
+.dialog.new-game {
+  width: min(560px, 100%);
+  box-sizing: border-box;
+  max-height: calc(100svh - 2rem);
+  overflow-y: auto;
+}
+
+.new-game h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.choice-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.new-game h3 + .choice-row {
+  margin-top: 0;
+}
+
+.choice-row .choice {
+  flex: 1;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.choice span {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.choice:hover {
+  border-color: var(--accent-border);
+}
+
+.choice.selected {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.big-button.primary {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}

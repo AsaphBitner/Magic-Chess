@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+# Stockfish engine, copied from node_modules by scripts/copy-stockfish.mjs
+public/stockfish
 dist
 dist-ssr
 *.local

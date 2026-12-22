@@ -156,3 +156,97 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ---- Spells on the board ---- */
+
+.square {
+  position: relative;
+}
+
+/* A square a spell being aimed can target */
+.square.spell-target {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 4px var(--accent);
+  background-image: linear-gradient(var(--accent-bg), var(--accent-bg));
+}
+
+.board.aiming .square:not(.spell-target) {
+  cursor: not-allowed;
+}
+
+.mine {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e53935 0 22%, #2b2b2b 26% 100%);
+  box-shadow:
+    0 0 0 3px rgba(43, 43, 43, 0.35),
+    0 0 6px 2px rgba(229, 57, 53, 0.6);
+  pointer-events: none;
+}
+
+/* Frozen: an icy blue glow */
+.piece.frozen {
+  filter: drop-shadow(0 0 3px #4fc3f7) drop-shadow(0 0 6px #4fc3f7);
+}
+
+/* Armored: a golden outline */
+.piece.armored {
+  filter: drop-shadow(0 0 2px #ffc107) drop-shadow(0 0 4px #ffc107);
+}
+
+.piece.frozen.armored {
+  filter: drop-shadow(0 0 3px #4fc3f7) drop-shadow(0 0 4px #ffc107);
+}
+
+/* Ghost: see-through */
+.piece.ghost {
+  opacity: 0.35;
+}
+
+/* A piece standing on a ghost this turn, drawn over it */
+.piece.sitter {
+  position: absolute;
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+
+/* Spell-effect icons in a square's top-right corner */
+.badges {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 1px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: clamp(14px, 2.2vmin, 22px);
+  height: clamp(14px, 2.2vmin, 22px);
+  font-size: clamp(9px, 1.4vmin, 14px);
+  line-height: 1;
+  border-radius: 50%;
+  background: rgba(20, 20, 28, 0.75);
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+
+.badge.frozen {
+  color: #4fc3f7;
+}
+
+.badge.armored {
+  color: #ffc107;
+}
+
+.badge.ghosted {
+  color: #e0e0e0;
+}
+
+/* The squares of the latest spell cast */
+.square.last-cast {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
