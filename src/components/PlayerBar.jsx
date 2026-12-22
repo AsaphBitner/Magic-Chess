@@ -1,5 +1,6 @@
 import 'flag-icons/css/flag-icons.min.css'
 import { useGameStore } from '../store/useGameStore'
+import Clock from './Clock'
 import './PlayerBar.css'
 
 const TYPE_LABELS = { guest: 'Guest', bot: 'Bot', user: null }
@@ -22,6 +23,7 @@ function PlayerBar({ color }) {
       {toMove && (
         <span className="to-move-label">{player.type === 'bot' ? 'thinking…' : 'to move'}</span>
       )}
+      <Clock color={color} />
     </div>
   )
 }

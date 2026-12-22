@@ -1088,6 +1088,13 @@ function recordPosition(s, side) {
   s.positionCounts[k] = (s.positionCounts[k] ?? 0) + 1
 }
 
+// Whether `color` has too little to ever checkmate: a bare king, or king and one knight or bishop.
+// (Used when the other side runs out of time: then the game is a draw, not a loss.)
+export function cannotMate(board, color) {
+  const pieces = board.flat().filter((p) => p && p.c === color && p.t !== 'k')
+  return pieces.length === 0 || (pieces.length === 1 && 'nb'.includes(pieces[0].t))
+}
+
 function insufficientMaterial(board) {
   const minors = []
   for (let row = 0; row < 8; row++) {

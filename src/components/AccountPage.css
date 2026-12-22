@@ -1,0 +1,62 @@
+.account-page {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  text-align: left;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+}
+
+.account-page h2 {
+  margin: 0 0 1rem;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 10px;
+  background: var(--accent-bg);
+  border: 2px solid var(--accent);
+}
+
+.balance-label {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.balance-amount {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.details {
+  margin: 0 0 1.25rem;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.details dt {
+  color: var(--text);
+}
+
+.details dd {
+  margin: 0;
+  color: var(--text-h);
+}
+
+.details .not-given {
+  color: var(--text);
+  font-style: italic;
+}

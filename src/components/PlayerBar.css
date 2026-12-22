@@ -47,3 +47,34 @@
   font-weight: 400;
   color: var(--accent);
 }
+
+.clock {
+  min-width: 4.5ch;
+  padding: 0.15rem 0.55rem;
+  border-radius: 6px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+}
+
+/* The clock sits at the right edge, after "to move" when that is shown */
+.clock {
+  margin-left: auto;
+}
+
+.to-move-label + .clock {
+  margin-left: 0;
+}
+
+.clock.running {
+  color: var(--text-h);
+  border-color: var(--accent);
+}
+
+.clock.low {
+  color: #ef5350;
+}

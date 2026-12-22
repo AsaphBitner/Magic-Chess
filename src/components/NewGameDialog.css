@@ -64,3 +64,35 @@
   border-color: var(--accent);
   background: var(--accent-bg);
 }
+
+.time-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.time-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.time-category {
+  width: 5.5rem;
+  font-size: 0.85rem;
+  text-align: left;
+  color: var(--text);
+}
+
+.time-row .choice {
+  padding: 0.35rem 0.6rem;
+  min-width: 3.6rem;
+}
+
+.time-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text);
+  text-align: left;
+}

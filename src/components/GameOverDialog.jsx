@@ -13,6 +13,8 @@ const REASONS = {
   'insufficient material': 'Neither side can checkmate.',
   'threefold repetition': 'By threefold repetition.',
   'the fifty-move rule': 'By the fifty-move rule.',
+  timeout: 'On time.',
+  'timeout vs insufficient material': "Time ran out, but the other side couldn't checkmate.",
 }
 
 function GameOverDialog() {

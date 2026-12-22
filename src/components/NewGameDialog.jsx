@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BOT_LEVELS } from '../bot/levels'
+import { TIME_CONTROLS } from '../clock'
 import { GUEST, useGameStore } from '../store/useGameStore'
 import './GameOverDialog.css' // shared dialog styles
 import './NewGameDialog.css'
@@ -9,6 +10,8 @@ const COLORS = [
   { id: 'random', label: 'Random' },
   { id: 'b', label: 'Black' },
 ]
+
+const CATEGORIES = [...new Set(TIME_CONTROLS.map((tc) => tc.category))]
 
 const botPlayer = (level) => ({ type: 'bot', name: `Computer (${level.name})`, level: level.id })
 
@@ -20,6 +23,7 @@ function NewGameDialog({ onClose }) {
   const [levelId, setLevelId] = useState(currentBot?.level ?? 'casual')
   const [color, setColor] = useState(current.b.type === 'bot' || !currentBot ? 'w' : 'b')
   const [spells, setSpells] = useState(useGameStore.getState().spellsEnabled)
+  const [timeControl, setTimeControl] = useState(useGameStore.getState().clock.control)
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -34,7 +38,7 @@ function NewGameDialog({ onClose }) {
       const humanColor = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color
       players = humanColor === 'w' ? { w: GUEST, b: bot } : { w: bot, b: GUEST }
     }
-    useGameStore.getState().newGame(players, { spells })
+    useGameStore.getState().newGame(players, { spells, timeControl })
     onClose()
   }
 
@@ -63,6 +67,21 @@ function NewGameDialog({ onClose }) {
             <span>No spells</span>
           </Choice>
         </div>
+
+        <h3>Time</h3>
+        <div className="time-grid" role="radiogroup" aria-label="Time">
+          {CATEGORIES.map((category) => (
+            <div key={category} className="time-row">
+              <span className="time-category">{category}</span>
+              {TIME_CONTROLS.filter((tc) => tc.category === category).map((tc) => (
+                <Choice key={tc.id} selected={timeControl === tc.id} onClick={() => setTimeControl(tc.id)}>
+                  {tc.minutes ? tc.id : 'No clock'}
+                </Choice>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="time-note">Minutes each + seconds added when your turn ends.</p>
 
         {opponent === 'bot' && (
           <>

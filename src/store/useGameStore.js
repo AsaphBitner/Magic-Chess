@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import {
   RuleError,
   acceptResult,
+  cannotMate,
   castSpell,
   createGame,
   endTurn,
@@ -12,6 +13,7 @@ import {
 import { SPELLS, dealRandomHand } from '../magic/spells'
 import { castSquares, describeCast } from '../magic/describe'
 import { useGameLog } from './useGameLog'
+import { newClock, stopClock, timeLeft, updateClock } from '../clock'
 
 // Human players are guests until accounts exist.
 export const GUEST = { type: 'guest', name: 'Guest' }
@@ -22,8 +24,9 @@ const freshGame = (spellsEnabled) =>
     hands: spellsEnabled ? { w: dealRandomHand(), b: dealRandomHand() } : { w: [], b: [] },
   })
 
-const newRound = (spellsEnabled) => ({
+const newRound = (spellsEnabled, timeControl = 'unlimited') => ({
   game: freshGame(spellsEnabled),
+  clock: newClock(timeControl), // see src/clock.js
   gameId: crypto.randomUUID(), // lets a bot tell whether its game is still the current one
   startedAt: null, // ISO time of the first action
   selected: null, // { row, col } of a piece picked for click-to-move
@@ -38,6 +41,7 @@ function logGame(state, game) {
     startedAt: state.startedAt,
     endedAt: new Date().toISOString(),
     players: state.players,
+    timeControl: state.clock?.control ?? 'unlimited',
     result: game.result,
     moves: game.turns.flatMap((t) => t.moves),
     turns: game.turns,
@@ -50,6 +54,13 @@ export const useGameStore = create(
       // Runs an engine action. Returns { ok: true } or { ok: false, error, code }.
       const apply = (action, extra = {}) => {
         const state = get()
+        const now = Date.now()
+        // Too late: the player's time ran out before they acted.
+        const running = state.clock.running
+        if (running && timeLeft(state.clock, running, now) <= 0) {
+          get().flag(running)
+          return { ok: false, error: 'Time is up.' }
+        }
         let game
         try {
           game = action(state.game)
@@ -59,7 +70,8 @@ export const useGameStore = create(
         }
         const startedAt = state.startedAt ?? new Date().toISOString()
         if (game.result && !state.game.result) logGame({ ...state, startedAt }, game)
-        set({ game, startedAt, selected: null, ...extra })
+        const clock = updateClock(state.clock, state.game, game, now)
+        set({ game, clock, startedAt, selected: null, ...extra })
         return { ok: true }
       }
 
@@ -71,6 +83,22 @@ export const useGameStore = create(
         toggleFlip: () => set((s) => ({ flipped: !s.flipped })),
         // Who is playing each side — kept when the same game is restarted
         players: { w: GUEST, b: GUEST },
+
+        // `color`'s time ran out: they lose, unless the other side couldn't ever checkmate.
+        flag: (color) => {
+          const state = get()
+          if (state.game.result || state.clock.running !== color) return
+          if (timeLeft(state.clock, color) > 0) return
+          const winner = color === 'w' ? 'b' : 'w'
+          const result = cannotMate(state.game.board, winner)
+            ? { winner: null, reason: 'timeout vs insufficient material' }
+            : { winner, reason: 'timeout' }
+          const game = { ...state.game, result, window: null }
+          const clock = stopClock(state.clock)
+          clock.remaining[color] = 0
+          logGame({ ...state, startedAt: state.startedAt ?? new Date().toISOString() }, game)
+          set({ game, clock, selected: null, targeting: null })
+        },
 
         selectSquare: (row, col) => set({ selected: { row, col } }),
         clearSelection: () => set({ selected: null }),
@@ -140,13 +168,14 @@ export const useGameStore = create(
           if (state.startedAt && !state.game.result) {
             logGame(state, { ...state.game, result: { winner: null, reason: 'abandoned' } })
           }
-          set(newRound(state.spellsEnabled))
+          set(newRound(state.spellsEnabled, state.clock.control))
         },
 
         // Starts a game with new players. A lone human playing Black sees the board from Black's side.
-        newGame: (players, { spells = true } = {}) => {
+        newGame: (players, { spells = true, timeControl = 'unlimited' } = {}) => {
           set({ spellsEnabled: spells })
           get().resetGame()
+          set({ clock: newClock(timeControl) })
           const humans = ['w', 'b'].filter((c) => players[c].type !== 'bot')
           set({ players, flipped: humans.length === 1 ? humans[0] === 'b' : get().flipped })
         },

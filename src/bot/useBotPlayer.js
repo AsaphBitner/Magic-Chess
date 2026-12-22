@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isTimed, timeControlById, timeLeft } from '../clock'
 import { allLegalMoves } from '../magic/engine'
 import { useGameStore } from '../store/useGameStore'
 import { levelById } from './levels'
@@ -39,9 +40,16 @@ export function useBotPlayer() {
     let cancelled = false
     const level = levelById(player.level)
 
+    // With a clock running, the bot spends a small share of its remaining time on each move.
+    const clock = useGameStore.getState().clock
+    const budget = isTimed(clock)
+      ? timeLeft(clock, actor) / 40 + timeControlById(clock.control).increment * 800
+      : null
+    const pause = budget == null ? BOT_PAUSE_MS : Math.min(BOT_PAUSE_MS, budget / 4)
+
     const engineMove = async (fen, lvl, searchmoves) => {
       try {
-        return await bestMove(fen, lvl, searchmoves)
+        return await bestMove(fen, lvl, searchmoves, budget)
       } catch (err) {
         setError(`${err.message} The bot is choosing moves by itself.`)
         throw err
@@ -49,7 +57,7 @@ export function useBotPlayer() {
     }
 
     const run = async () => {
-      await new Promise((resolve) => setTimeout(resolve, BOT_PAUSE_MS))
+      await new Promise((resolve) => setTimeout(resolve, pause))
       if (cancelled) return
       const action = await nextBotAction(game, level, engineMove)
       const store = useGameStore.getState()

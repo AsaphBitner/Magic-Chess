@@ -54,7 +54,8 @@ function parseUci(uci) {
 
 // Stockfish's chosen move for the position `fen` at `level`, or null if it has none.
 // `searchmoves` (UCI strings) limits it to those moves — the ones Magic Chess allows.
-export function bestMove(fen, level, searchmoves = []) {
+// `maxMs` caps a timed search, for when the bot's clock is running low.
+export function bestMove(fen, level, searchmoves = [], maxMs = null) {
   const search = async () => {
     await start()
     for (const [name, value] of Object.entries({ ...DEFAULT_OPTIONS, ...level.options })) {
@@ -62,7 +63,9 @@ export function bestMove(fen, level, searchmoves = []) {
     }
     send(`position fen ${fen}`)
     const only = searchmoves.length ? ` searchmoves ${searchmoves.join(' ')}` : ''
-    const line = await waitFor('bestmove', () => send(`go ${level.search}${only}`))
+    const timed = level.search.match(/^movetime (\d+)$/)
+    const go = timed && maxMs ? `movetime ${Math.max(30, Math.min(Number(timed[1]), Math.round(maxMs)))}` : level.search
+    const line = await waitFor('bestmove', () => send(`go ${go}${only}`))
     const uci = line.split(' ')[1]
     return uci && uci !== '(none)' ? parseUci(uci) : null
   }
