@@ -18,6 +18,7 @@
 //                  ends), { kind: 'armor', pieceId, caster } (until the caster's next turn starts),
 //                  { kind: 'block', target } (until the target's turn ends)
 //   hands          { w: [spellId], b: [spellId] }
+//   infinite       { w, b }: true for a side whose cards are never used up (practice against bots)
 //   turnInfo       the current turn: spells cast, moves made and allowed, ghosts, Off the edge, ...
 //   turns          finished turns, for the move list: [{ color, moves: [san], spells: [spellId] }]
 //   window         { kind: 'stalemate' | 'kingLost' | 'bothKings', player } while the player may
@@ -69,7 +70,7 @@ const newPiece = (id, c, t, origin, moved = false) => ({
 // Creating and copying state
 
 // A new game from the standard start, or from `fen` (piece placement, side, castling) for tests.
-export function createGame({ hands = { w: [], b: [] }, fen } = {}) {
+export function createGame({ hands = { w: [], b: [] }, infinite = {}, fen } = {}) {
   const board = Array.from({ length: 8 }, () => Array(8).fill(null))
   let turn = 'w'
   let castling = { wK: true, wQ: true, bK: true, bQ: true }
@@ -114,6 +115,7 @@ export function createGame({ hands = { w: [], b: [] }, fen } = {}) {
     effects: { w: { ...NO_EFFECTS }, b: { ...NO_EFFECTS } },
     temp: [],
     hands: { w: [...hands.w], b: [...hands.b] },
+    infinite: { w: !!infinite.w, b: !!infinite.b },
     nextId: 1,
     positionCounts: {},
     turns: [],
@@ -623,7 +625,7 @@ export function castSpell(state, spellId, params = {}) {
   }
 
   const s = cloneState(state)
-  s.hands[me].splice(index, 1)
+  if (!s.infinite?.[me]) s.hands[me].splice(index, 1)
   s.turnInfo.spellsCast.push(spellId)
   const outcome = EFFECTS[spellId](s, params) ?? {}
 
@@ -825,13 +827,15 @@ const EFFECTS = {
     const last = s.lastTurn
     if (!last?.snapshot || last.color !== opp) fail('Your opponent has no turn to reverse yet.')
     const restored = cloneState(last.snapshot)
-    // Their cards come back, except Turn Back Time itself.
+    // Their cards come back, except Turn Back Time itself (cards that are never used up stay).
     const theirs = [...restored.hands[opp]]
     for (const id of last.spellsCast) {
-      if (id === 'turnBack' && theirs.includes('turnBack')) theirs.splice(theirs.indexOf('turnBack'), 1)
+      if (id === 'turnBack' && theirs.includes('turnBack') && !s.infinite?.[opp]) {
+        theirs.splice(theirs.indexOf('turnBack'), 1)
+      }
     }
     const mine = [...restored.hands[me]]
-    if (mine.includes('turnBack')) mine.splice(mine.indexOf('turnBack'), 1)
+    if (mine.includes('turnBack') && !s.infinite?.[me]) mine.splice(mine.indexOf('turnBack'), 1)
     const turnInfo = { ...s.turnInfo, requireMove: true, kingCaptureAllowed: false, ghosts: [], sitters: {} }
     Object.assign(s, restored, {
       turn: me,

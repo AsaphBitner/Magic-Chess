@@ -5,6 +5,8 @@ import { SPELLS } from '../magic/spells'
 import { SIDE_NAMES, useGameStore } from '../store/useGameStore'
 import './SpellPanel.css'
 
+const HIDDEN_SHOWN = 3 // face-down cards drawn before the rest are summed up as "+ n more"
+
 const ICONS = { freeze: '❄', armor: '🛡', ghost: '👻', mine: '💣', block: '⛔', lasting: '✦', turn: '⏱' }
 
 // Spell cards, what is in play, and every spell cast so far.
@@ -52,16 +54,27 @@ function SpellPanel() {
       {['w', 'b'].map((color) => {
         const hand = game.hands[color]
         const up = faceUp(color)
+        const infinite = !!game.infinite?.[color]
+        // Identical cards are shown once, with how many there are.
+        const groups = []
+        for (const id of hand) {
+          const g = groups.find((x) => x.id === id)
+          if (g) g.count += 1
+          else groups.push({ id, count: 1 })
+        }
         const canReveal = shared && color === actor && !game.result && hand.length > 0
         return (
           <div key={color} className={`hand${color === actor && !game.result ? ' active' : ''}`}>
             <h3>
               {SIDE_NAMES[color]}
-              <span className="count">{hand.length ? `${hand.length} card${hand.length > 1 ? 's' : ''}` : 'no cards'}</span>
+              <span className="count">
+                {infinite ? '∞ never used up · ' : ''}
+                {hand.length ? `${hand.length} card${hand.length > 1 ? 's' : ''}` : 'no cards'}
+              </span>
             </h3>
-            <div className="cards">
-              {hand.map((id, i) =>
-                up ? (
+            <div className={`cards${up && groups.length > 4 ? ' compact' : ''}`}>
+              {up &&
+                groups.map(({ id, count }, i) => (
                   <button
                     key={i}
                     type="button"
@@ -70,15 +83,22 @@ function SpellPanel() {
                     title={SPELLS[id].summary}
                     onClick={() => startTargeting(id)}
                   >
-                    <span className="card-name">{SPELLS[id].name}</span>
+                    <span className="card-name">
+                      {SPELLS[id].name}
+                      {count > 1 && <span className="card-count"> ×{count}</span>}
+                    </span>
                     <span className="card-power" aria-label={`Power ${SPELLS[id].power}`}>
                       {'●'.repeat(SPELLS[id].power)}
                     </span>
                     <span className="card-summary">{SPELLS[id].summary}</span>
                   </button>
-                ) : (
-                  <div key={i} className="card back" aria-label="Hidden card" />
-                )
+                ))}
+              {!up &&
+                hand
+                  .slice(0, HIDDEN_SHOWN)
+                  .map((_, i) => <div key={i} className="card back" aria-label="Hidden card" />)}
+              {!up && hand.length > HIDDEN_SHOWN && (
+                <p className="more-cards">+ {hand.length - HIDDEN_SHOWN} more</p>
               )}
             </div>
             {canReveal && !targeting && (

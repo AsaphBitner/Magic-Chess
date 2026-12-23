@@ -72,6 +72,24 @@
   background: var(--accent-bg);
 }
 
+.play-area {
+  display: contents;
+}
+
+.play-area[hidden] {
+  display: none;
+}
+
+.first-move-notice {
+  margin: 0;
+  color: var(--text);
+}
+
+.first-move-notice.urgent {
+  font-weight: 600;
+  color: #ef5350;
+}
+
 .credits {
   margin-top: auto;
   padding-top: 2rem;

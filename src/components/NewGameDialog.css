@@ -96,3 +96,156 @@
   color: var(--text);
   text-align: left;
 }
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.player-side {
+  width: 3.5rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.player-row select {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+
+.card-picker {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.card-picker h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--text-h);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.slot {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text);
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  background: none;
+}
+
+.slot.picked {
+  color: var(--text-h);
+  font-weight: 600;
+  border: 2px solid var(--accent);
+  background: var(--accent-bg);
+  cursor: pointer;
+}
+
+.inventory-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.inventory-picks .small-button {
+  font-size: 0.85rem;
+}
+
+.inventory-picks .small-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.deck-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+
+.deck-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.deck-size {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.deck-size input {
+  width: 4rem;
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  text-align: center;
+  color: var(--text-h);
+  background: var(--code-bg);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+
+.deck-size .small-button {
+  min-width: 2rem;
+}
+
+.deck-size .small-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.deck-summary {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.deck-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.deck-picked .slot {
+  font-size: 0.82rem;
+}
+
+.same-deck {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-h);
+  text-align: left;
+}
+
+.deck-count {
+  min-width: 2.5rem;
+  text-align: center;
+  font-size: 1.1rem;
+}

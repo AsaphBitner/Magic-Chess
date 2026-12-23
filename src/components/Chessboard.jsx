@@ -51,7 +51,7 @@ function targetSquares(game, targeting) {
 }
 
 // Small icons on a piece under a spell effect, so both players can see it at a glance.
-function Badges({ game, piece }) {
+export function Badges({ game, piece }) {
   const icons = [
     isFrozen(game, piece) && ['frozen', '❄'],
     armorOf(game, piece) && ['armored', '🛡'],

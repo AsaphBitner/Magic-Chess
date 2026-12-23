@@ -1,5 +1,5 @@
 .account-page {
-  width: min(480px, 100%);
+  width: min(560px, 100%);
   margin: 0 auto;
   padding: 1.5rem;
   box-sizing: border-box;
@@ -59,4 +59,54 @@
 .details .not-given {
   color: var(--text);
   font-style: italic;
+}
+
+.account-page h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.05rem;
+  color: var(--text-h);
+}
+
+.inventory-count {
+  margin-left: 0.35rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.inventory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventory li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.inventory-name {
+  font-weight: 600;
+}
+
+.inventory-power {
+  font-size: 0.6rem;
+  color: var(--accent);
+}
+
+.inventory-times {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--accent);
 }

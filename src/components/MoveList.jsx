@@ -4,6 +4,7 @@ import './MoveList.css'
 
 function resultText(result) {
   if (!result) return null
+  if (result.reason === 'aborted') return 'Aborted'
   if (result.winner === 'w') return '1–0'
   if (result.winner === 'b') return '0–1'
   return '½–½'

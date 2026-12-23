@@ -1,8 +1,8 @@
 // Chess clocks. A clock belongs to a whole turn (which in Magic Chess can hold spells and several
 // moves): it runs while that player acts, and their bonus is added when their turn ends.
 //
-// Clocks start once White has finished the first turn, and pause during a 30-second window to
-// undo a result (that window has its own countdown). Pure functions; the store keeps the state:
+// White's clock starts with the game, and clocks pause during a 30-second window to undo a result
+// (that window has its own countdown). Pure functions; the store keeps the state:
 //   { control, remaining: { w, b } (ms), running: 'w' | 'b' | null, since: ms timestamp | null }
 
 export const TIME_CONTROLS = [
@@ -30,10 +30,12 @@ export function describeTimeControl(id) {
   return `${tc.minutes} min${tc.increment ? ` + ${tc.increment} sec` : ''}`
 }
 
-export function newClock(control) {
+// A clock for a new game, with White's time already running.
+export function newClock(control, now = Date.now()) {
   const tc = timeControlById(control)
   const ms = (tc.minutes ?? 0) * 60_000
-  return { control: tc.id, remaining: { w: ms, b: ms }, running: null, since: null }
+  const running = tc.minutes ? 'w' : null
+  return { control: tc.id, remaining: { w: ms, b: ms }, running, since: running ? now : null }
 }
 
 // Time left for `color` at time `now`.
@@ -51,7 +53,7 @@ export function updateClock(clock, before, after, now = Date.now()) {
   if (after.turns.length > before.turns.length) {
     remaining[after.turns.at(-1).color] += timeControlById(clock.control).increment * 1000
   }
-  const running = after.result || after.window || after.turns.length === 0 ? null : after.turn
+  const running = after.result || after.window ? null : after.turn
   return { ...clock, remaining, running, since: running ? now : null }
 }
 

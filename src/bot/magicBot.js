@@ -180,7 +180,10 @@ async function decideSpell(s, level) {
   const config = level.spells
   const me = s.turn
   if (!config || Math.random() > config.chance) return null
-  const hand = [...new Set(s.hands[me])]
+  // With cards that are never used up, Turn Back Time every turn would stop the game moving on,
+  // so the bot keeps it for saving its king.
+  const hand = [...new Set(s.hands[me])].filter((id) => !(s.infinite?.[me] && id === 'turnBack'))
+  if (!hand.length) return null
 
   if (!config.smart) {
     const spell = pick(hand)
