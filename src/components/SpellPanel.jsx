@@ -3,7 +3,19 @@ import { activeConditions } from '../magic/describe'
 import { isCastable } from '../magic/engine'
 import { SPELLS } from '../magic/spells'
 import { SIDE_NAMES, useGameStore } from '../store/useGameStore'
+import { REWARDS } from '../rewards'
+import { formatCurrency } from '../currency'
 import './SpellPanel.css'
+
+// Pay to Draw ends the game at once and, against a person, costs ChessBucks: ask first.
+function confirmPaidDraw(players) {
+  const vsBot = players.w.type === 'bot' || players.b.type === 'bot'
+  return window.confirm(
+    vsBot
+      ? 'Cast Pay to Draw and end the game in a draw?'
+      : `Cast Pay to Draw? The game ends in a draw at once, and you pay your opponent ${formatCurrency(REWARDS.paidDraw)} plus your draw reward.`
+  )
+}
 
 const HIDDEN_SHOWN = 3 // face-down cards drawn before the rest are summed up as "+ n more"
 
@@ -80,8 +92,15 @@ function SpellPanel() {
                     type="button"
                     className={`card${targeting?.spell === id && color === actor ? ' aiming' : ''}`}
                     disabled={color !== actor || !castable[id]}
-                    title={SPELLS[id].summary}
-                    onClick={() => startTargeting(id)}
+                    title={
+                      id === 'payToDraw' && game.paidDraw?.[color] !== undefined && game.paidDraw[color] !== true
+                        ? game.paidDraw[color]
+                        : SPELLS[id].summary
+                    }
+                    onClick={() => {
+                      if (id === 'payToDraw' && !confirmPaidDraw(players)) return
+                      startTargeting(id)
+                    }}
                   >
                     <span className="card-name">
                       {SPELLS[id].name}

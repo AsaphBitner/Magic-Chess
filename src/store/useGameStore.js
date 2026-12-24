@@ -13,8 +13,9 @@ import {
 import { SPELLS, dealRandomHand } from '../magic/spells'
 import { castSquares, describeCast } from '../magic/describe'
 import { useGameLog } from './useGameLog'
-import { useAccounts } from './useAccounts'
-import { settleGame } from '../rewards'
+import { today, useAccounts } from './useAccounts'
+import { REWARDS, settleGame } from '../rewards'
+import { formatCurrency } from '../currency'
 import { buildDeck } from '../decks'
 import { isTimed, newClock, stopClock, timeLeft, updateClock } from '../clock'
 
@@ -52,10 +53,17 @@ const randomSources = (spellsEnabled) => ({
   b: spellsEnabled ? dealRandomHand().map((spell) => ({ spell, source: 'random' })) : [],
 })
 
-const newRound = (spellsEnabled, timeControl = 'unlimited', handSources = randomSources(spellsEnabled), infinite = {}) => {
+const newRound = (
+  spellsEnabled,
+  timeControl = 'unlimited',
+  handSources = randomSources(spellsEnabled),
+  infinite = {},
+  paidDraw = {}
+) => {
   const game = createGame({
     hands: { w: handSources.w.map((c) => c.spell), b: handSources.b.map((c) => c.spell) },
     infinite,
+    paidDraw,
   })
   return {
     game,
@@ -77,6 +85,25 @@ const newRound = (spellsEnabled, timeControl = 'unlimited', handSources = random
 
 const hasBot = (players) => players.w.type === 'bot' || players.b.type === 'bot'
 
+// Who may cast Pay to Draw: { w, b }, each true or the reason not. It's free against the computer;
+// against a person both players need accounts, and the payer needs the ChessBucks and mustn't
+// have paid for a draw yet today.
+function paidDrawRights(players) {
+  if (hasBot(players)) return {}
+  const accounts = useAccounts.getState()
+  const rights = {}
+  for (const color of ['w', 'b']) {
+    const mine = players[color].accountId && accounts.byId(players[color].accountId)
+    const theirs = players[color === 'w' ? 'b' : 'w'].accountId
+    if (!mine) rights[color] = 'Pay to Draw needs an account: guests have no ChessBucks to pay with.'
+    else if (!theirs || !accounts.byId(theirs)) rights[color] = 'Pay to Draw can only be used against a player with an account.'
+    else if (mine.chessbucks < REWARDS.paidDraw) rights[color] = `You need ${formatCurrency(REWARDS.paidDraw)} to pay for a draw.`
+    else if (mine.lastPaidDraw === today()) rights[color] = "You've already paid for a draw today."
+    else rights[color] = true
+  }
+  return rights
+}
+
 // Gives each account in a game against another person what it keeps and earns (src/rewards.js).
 // Returns { w, b }, each null for a guest or { ...settlement, accountId, chosen: null }.
 function settleRewards(state, game) {
@@ -90,7 +117,14 @@ function settleRewards(state, game) {
     const s = settled[color]
     accounts.addCards(id, s.keep)
     const against = state.players[color === 'w' ? 'b' : 'w'].name
-    accounts.addChessbucks(id, s.chessbucks, `${s.outcome} against ${against}`)
+    const paid = game.result.reason === 'paid draw'
+    const why = paid
+      ? game.result.by === color
+        ? `paid for a draw against ${against}`
+        : `draw paid for by ${against}`
+      : `${s.outcome} against ${against}`
+    accounts.addChessbucks(id, s.chessbucks, why)
+    if (paid && game.result.by === color) accounts.markPaidDraw(id)
     out[color] = { ...s, accountId: id, chosen: s.chooseOne.length ? null : 'none' }
   }
   return out
@@ -186,7 +220,7 @@ export const useGameStore = create(
           }
         }
         set({
-          ...newRound(spellsEnabled, timeControl, handSources, infinite),
+          ...newRound(spellsEnabled, timeControl, handSources, infinite, paidDrawRights(players)),
           players,
           spellsEnabled,
           decks: decks && hasBot(players) ? decks : null,

@@ -43,7 +43,9 @@ function Rewards({ color, name, settlement }) {
       <strong>
         {name} ({COLOR_NAMES[color]})
       </strong>
-      <span>{chessbucks ? `+${formatCurrency(chessbucks)}` : `No ${CURRENCY.name}`}</span>
+      <span>
+        {chessbucks > 0 ? `+${formatCurrency(chessbucks)}` : chessbucks < 0 ? `−${formatCurrency(-chessbucks)}` : `No ${CURRENCY.name}`}
+      </span>
       <span>{keep.length ? `Keeps ${cardNames(keep)}` : 'No cards kept'}</span>
       {chosen === null && (
         <div className="keep-one">
@@ -77,7 +79,12 @@ function GameOverDialog({ onPlayAgain }) {
 
   const title =
     result.reason === 'aborted' ? 'Game aborted' : result.winner ? `${COLOR_NAMES[result.winner]} wins!` : 'Draw!'
-  const detail = result.reason === 'aborted' ? abortText(result) : (REASONS[result.reason] ?? `By ${result.reason}.`)
+  const detail =
+    result.reason === 'aborted'
+      ? abortText(result)
+      : result.reason === 'paid draw'
+        ? `${COLOR_NAMES[result.by]} cast Pay to Draw.`
+        : (REASONS[result.reason] ?? `By ${result.reason}.`)
 
   return (
     <div className="dialog-backdrop">

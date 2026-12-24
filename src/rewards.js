@@ -8,12 +8,15 @@
 //   loss     may keep one unused random card of their choice; no ChessBucks
 //   draw     may keep one unused random card of their choice; a few ChessBucks, less per card used
 //   aborted  (and abandoned) nothing more
+// A draw bought with Pay to Draw is a draw for cards, but the payer gives the opponent
+// REWARDS.paidDraw plus the payer's own draw reward.
 
 export const REWARDS = {
   win: [50, 40, 20, 5], // ChessBucks for a win, by the number of cards the winner used (0–3)
   flawlessWin: 70, // a win using no cards against an opponent who used all three
   draw: 5, // ChessBucks for a draw…
   drawCostPerCard: 1, // …minus this for each card the player used
+  paidDraw: 1000, // what Pay to Draw costs, paid to the opponent (games against people only)
 }
 
 // Splits a player's dealt hand into what was used and what is left, by source. `endHand` is the
@@ -64,5 +67,12 @@ export function settleGame(result, startHands, endHands) {
     }
     return { outcome, used: mine.used, chessbucks, keep, chooseOne: [...new Set(chooseOne)] }
   }
-  return { w: settle('w'), b: settle('b') }
+  const out = { w: settle('w'), b: settle('b') }
+  if (result?.reason === 'paid draw' && out[result.by]) {
+    const payer = out[result.by]
+    const other = out[result.by === 'w' ? 'b' : 'w']
+    other.chessbucks += payer.chessbucks + REWARDS.paidDraw
+    payer.chessbucks = -REWARDS.paidDraw
+  }
+  return out
 }

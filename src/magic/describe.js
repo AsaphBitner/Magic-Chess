@@ -35,6 +35,9 @@ const lostPiece = (s, id) => {
 
 // "Teleport: White knight on e4 → d6", described from the position before the spell.
 export function describeCast(before, spell, params = {}) {
+  if (spell === 'magicCastling' && params.from && params.to) {
+    return `${SPELLS[spell].name}: ${pieceAt(before, params.from)} ⇄ ${pieceAt(before, params.to)}`
+  }
   const parts = []
   for (const step of SPELLS[spell].steps) {
     const value = params[step.param]

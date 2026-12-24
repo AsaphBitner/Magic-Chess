@@ -151,6 +151,13 @@ function* candidates(s, spell) {
       for (let i = 0; i < 8 && empty.length; i++) yield { target: pick(empty) }
       return
     }
+    case 'magicCastling': {
+      const own = squares('ownPiece')
+      for (let i = 0; i < own.length; i++) {
+        for (let j = i + 1; j < own.length; j++) yield { from: own[i], to: own[j] }
+      }
+      return
+    }
     case 'shapeshift':
       for (const target of squares('ownPiece')) {
         if (promotionRows(me).includes(target.row)) yield { target, into: 'p' }
@@ -182,7 +189,10 @@ async function decideSpell(s, level) {
   if (!config || Math.random() > config.chance) return null
   // With cards that are never used up, Turn Back Time every turn would stop the game moving on,
   // so the bot keeps it for saving its king.
-  const hand = [...new Set(s.hands[me])].filter((id) => !(s.infinite?.[me] && id === 'turnBack'))
+  // Pay to Draw is there for players to practise with, so bots never cast it.
+  const hand = [...new Set(s.hands[me])].filter(
+    (id) => id !== 'payToDraw' && !(s.infinite?.[me] && id === 'turnBack')
+  )
   if (!hand.length) return null
 
   if (!config.smart) {

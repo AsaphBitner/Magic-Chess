@@ -178,7 +178,7 @@ _Formerly "Reverse Opponent Move"._
 - **The same piece may move twice.**
 - **Both moves are required**, unless you have no legal second move, in which case your turn ends.
 - **No spells between the moves.** All spells come before the first move.
-- **Board-changing spells use up a move.** Any spell that changes the board and doesn't require a move (Resurrection, Hello Pawn, Shapeshift, Pawn and Mine Sniper, and Early promotion when it promotes a pawn right away) counts as one of the two moves, whichever is cast first. Casting two of them uses both moves and ends your turn, unless your king is in check. Teleport still ends your turn by itself. _(For now.)_
+- **Board-changing spells use up a move.** Any spell that changes the board and doesn't require a move (Resurrection, Hello Pawn, Shapeshift, Pawn and Mine Sniper, Magic Castling, and Early promotion when it promotes a pawn right away) counts as one of the two moves, whichever is cast first. Casting two of them uses both moves and ends your turn, unless your king is in check. Teleport still ends your turn by itself. _(For now.)_
 - **En passant** is available on the first move only. _(For now.)_
 - **Being captured en passant.** If a pawn double-steps on the first move, the opponent may still capture it en passant on their turn, if the pawn is still there and the square it skipped is empty.
 - **Draw rules.** Each move counts separately toward the fifty-move rule, and a position after either move counts toward threefold repetition. _(For now.)_
@@ -349,6 +349,55 @@ _Formerly "Stop Offensive Spells"; reworked._
 - **Onto a mine** is allowed: the pawn and the mine are both destroyed. This is a way to clear a mine.
 - **Fifty-move rule.** Summoning resets the counter.
 - **Turn structure.** The board changes, so you choose whether to move or end your turn.
+
+**Open**
+
+- _(nothing)_
+
+### Magic Castling
+
+Power 4 _(for now)_. Added after the original list.
+
+**Agreed**
+
+- **Swaps two of your own pieces**, any pair, each landing on the other's square.
+- **Clear straight line.** The two pieces must be on the same rank, file or diagonal, with every square between them empty. Neighboring pieces always qualify. Pieces, ghosts (yours or the opponent's) and mines on the line all block it.
+- **Not while in check.** (A swap leaves the same squares occupied, so it could never block a check anyway.)
+- **The king.** If one of the pieces is the king, it may not pass through or land on an attacked square, judged on the board after the swap. If either piece can't make the swap, the spell can't be cast at all.
+- **Other pieces** may swap through and onto attacked squares.
+- **Your own king** can never be left in check (General rules).
+- **Castling rights.** A king that swaps loses castling on both sides; a rook that swaps loses its own right.
+- **Pawns.** A swapped pawn counts as having moved, so it can never double-step afterwards, even if it lands on its own second rank. A pawn landing on its last rank promotes immediately (on the 7th too, with Early promotion). A pawn landing on its own first rank advances one square at a time. A swap is never a double step, so it gives no en passant.
+- **May give check** or checkmate.
+- **Ends your turn**: it counts as your move. With Two in a row it counts as one of the two moves, so cast first it still leaves your second move.
+- **Fifty-move rule.** The counter resets if one of the two pieces is a pawn.
+- **Stalemate.** It can be cast in the stalemate window, since it ends your turn legally.
+
+**With other spells**
+
+- **Freeze, your own Magic Armor, your own ghost.** A piece that can't move this turn can't swap.
+- **Magic Armor from your opponent** doesn't limit your piece: it can swap as normal. Armor's limits apply only to a piece you armored yourself.
+- **Off the edge.** If cast first, the line may wrap round the board, which uses up the wrap.
+- **Block Opponent Spells** stops it as usual. **Turn Back Time** reverses it, restoring castling rights. For **Resurrection**, a swapped piece's last square is its new square.
+
+**Open**
+
+- _(nothing)_
+
+### Pay to Draw
+
+Power 5. Added after the original list. In random draws like any other card: a player who can't use it has simply been unlucky.
+
+**Agreed**
+
+- **Ends the game in a draw at once**, cast on your own turn like any spell (other spells may come first that turn). There is no 30-second window afterwards, so nothing can undo it.
+- **Not** while you're in check, once your king has been captured or destroyed, or once a result is already on the board (checkmate, stalemate, a lost king). It can't save a decided game.
+- **During the first two moves** it's allowed, and counts as a draw with payment, not an abort.
+- **Block Opponent Spells** stops it, like any other spell.
+- **Against a person:** the caster pays the opponent 1,000 ChessBucks, plus the draw reward the caster would otherwise have earned. The opponent also keeps their own draw reward. Cards are kept as in any draw: unused inventory cards, plus one unused random card of each player's choice. Pay to Draw itself counts as a card used.
+- **Who can cast it against a person:** both players need accounts, the caster needs at least 1,000 ChessBucks, and each account may cast it once a day. _(For now.)_
+- **Against the computer** it's free and has no daily limit, so players can try it out.
+- **Bots never cast it.** It's there for players to practise with. _(For now.)_
 
 **Open**
 

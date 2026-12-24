@@ -19,6 +19,8 @@
 //                  { kind: 'block', target } (until the target's turn ends)
 //   hands          { w: [spellId], b: [spellId] }
 //   infinite       { w, b }: true for a side whose cards are never used up (practice against bots)
+//   paidDraw       { w, b }: true if that side may cast Pay to Draw, or the reason it can't (the
+//                  app decides: accounts, ChessBucks, once a day). Missing means allowed.
 //   turnInfo       the current turn: spells cast, moves made and allowed, ghosts, Off the edge, ...
 //   turns          finished turns, for the move list: [{ color, moves: [san], spells: [spellId] }]
 //   window         { kind: 'stalemate' | 'kingLost' | 'bothKings', player } while the player may
@@ -70,7 +72,7 @@ const newPiece = (id, c, t, origin, moved = false) => ({
 // Creating and copying state
 
 // A new game from the standard start, or from `fen` (piece placement, side, castling) for tests.
-export function createGame({ hands = { w: [], b: [] }, infinite = {}, fen } = {}) {
+export function createGame({ hands = { w: [], b: [] }, infinite = {}, paidDraw = {}, fen } = {}) {
   const board = Array.from({ length: 8 }, () => Array(8).fill(null))
   let turn = 'w'
   let castling = { wK: true, wQ: true, bK: true, bQ: true }
@@ -116,6 +118,7 @@ export function createGame({ hands = { w: [], b: [] }, infinite = {}, fen } = {}
     temp: [],
     hands: { w: [...hands.w], b: [...hands.b] },
     infinite: { w: !!infinite.w, b: !!infinite.b },
+    paidDraw: { w: paidDraw.w ?? true, b: paidDraw.b ?? true },
     nextId: 1,
     positionCounts: {},
     turns: [],
@@ -629,6 +632,7 @@ export function castSpell(state, spellId, params = {}) {
   s.turnInfo.spellsCast.push(spellId)
   const outcome = EFFECTS[spellId](s, params) ?? {}
 
+  if (outcome.endsGame) return s
   if (outcome.endsTurn) {
     endTurnInternal(s)
     return s
@@ -723,6 +727,37 @@ function neighbor(s, from, to) {
     if (row === to?.row && col === to?.col) return { row, col, wrapped }
   }
   return null
+}
+
+// The squares between two pieces on one straight line (rank, file or diagonal), if all are empty
+// and free of mines. With Off the edge the line may wrap round the board. A direct line is
+// preferred to a wrapped one.
+function castlingPath(s, from, to) {
+  let best = null
+  for (const [dr, dc] of KING) {
+    const between = []
+    let row = from.row
+    let col = from.col
+    let wrapped = false
+    for (let n = 0; n < 7; n++) {
+      row += dr
+      col += dc
+      if (!inBounds(row, col)) {
+        if (!s.turnInfo.offEdge) break
+        row = (row + 8) % 8
+        col = (col + 8) % 8
+        wrapped = true
+      }
+      if (row === from.row && col === from.col) break
+      if (row === to.row && col === to.col) {
+        if (!best || (best.wrapped && !wrapped)) best = { between, wrapped }
+        break
+      }
+      if (s.board[row][col] || mineAt(s, { row, col })) break
+      between.push({ row, col })
+    }
+  }
+  return best
 }
 
 const EFFECTS = {
@@ -955,6 +990,58 @@ const EFFECTS = {
     const p = targetPiece(s, target, 'Choose a piece.')
     s.temp.push({ kind: 'armor', pieceId: p.id, caster: s.turn })
     s.turnInfo.requireMove = true
+  },
+
+  magicCastling(s, { from, to, promotion }) {
+    const me = s.turn
+    const ti = s.turnInfo
+    if (inCheck(s, s.board, me)) fail("Magic Castling can't be cast while you're in check.")
+    const a = pieceOn(s, from)
+    const b = pieceOn(s, to)
+    if (!a || !b || a.c !== me || b.c !== me || sameSquare(from, to)) fail('Choose two of your pieces.')
+    // A piece you can't move (frozen, armored by you, your own ghost) can't swap. Armor your
+    // opponent put on your piece doesn't stop it.
+    if (!canMove(s, a) || !canMove(s, b)) fail("One of those pieces can't move this turn.")
+    const path = castlingPath(s, from, to)
+    if (!path) fail('The two pieces need a clear straight line between them, with no pieces or mines.')
+    const board = s.board.map((row) => [...row])
+    board[from.row][from.col] = b
+    board[to.row][to.col] = a
+    const king = a.t === 'k' ? to : b.t === 'k' ? from : null
+    if (king) {
+      const crossed = [...path.between, king]
+      if (crossed.some((sq) => isAttacked(s, board, sq.row, sq.col, opponent(me)))) {
+        fail("A king can't pass through or land on an attacked square.")
+      }
+    }
+    if (inCheck(s, board, me)) fail('That would leave your king in check.')
+    const movedA = { ...a, moved: true }
+    const movedB = { ...b, moved: true }
+    touchCastling(s, a)
+    touchCastling(s, b)
+    promoteOnArrival(s, movedA, to.row, promotion)
+    promoteOnArrival(s, movedB, from.row, promotion)
+    s.board[to.row][to.col] = movedA
+    s.board[from.row][from.col] = movedB
+    s.halfmoveClock = a.t === 'p' || b.t === 'p' ? 0 : s.halfmoveClock + 1
+    if (path.wrapped) ti.offEdge = false
+    // It counts as a move: it ends the turn, except that Two in a row still leaves the next move.
+    if (ti.twoCount > 0) {
+      ti.boardChanges++
+      return
+    }
+    return { endsTurn: true }
+  },
+
+  payToDraw(s) {
+    const me = s.turn
+    const allowed = s.paidDraw?.[me] ?? true
+    if (allowed !== true) fail(allowed || "Pay to Draw can't be used in this game.")
+    // It can't undo a result that is already on the board.
+    if (s.window || !findKing(s.board, me)) fail("Pay to Draw can't save a game that's already decided.")
+    if (inCheck(s, s.board, me)) fail("Pay to Draw can't be cast while you're in check.")
+    finish(s, { winner: null, reason: 'paid draw', by: me })
+    return { endsGame: true }
   },
 
   helloPawn(s, { target, promotion }) {

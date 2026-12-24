@@ -24,7 +24,7 @@ function resultSummary(entry) {
     return why ? `Aborted (${why}) · no result` : 'Aborted · no result'
   }
   if (!result || result.reason === 'abandoned') return 'Abandoned'
-  const reason = REASON_LABELS[result.reason] ?? result.reason
+  const reason = result.reason === 'paid draw' ? `paid for by ${SIDE[result.by]}` : (REASON_LABELS[result.reason] ?? result.reason)
   return result.winner ? `${SIDE[result.winner]} won · ${reason}` : `Draw · ${reason}`
 }
 

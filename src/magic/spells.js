@@ -129,6 +129,23 @@ export const SPELLS = {
     summary: 'For the rest of the game, your pawns can also step one square back.',
     steps: [],
   },
+  magicCastling: {
+    name: 'Magic Castling',
+    power: 4,
+    summary:
+      'Swap two of your pieces on a clear line. Not while in check. A king may not cross or land on an attacked square. This is your move.',
+    steps: [
+      { param: 'from', kind: 'ownPiece', prompt: 'Choose a piece to swap' },
+      { param: 'to', kind: 'ownPiece', prompt: 'Choose the piece it swaps with' },
+    ],
+  },
+  payToDraw: {
+    name: 'Pay to Draw',
+    power: 5,
+    summary:
+      'End the game in a draw at once. Against a person, you pay them 1,000 ChessBucks and your draw reward (accounts only, once a day). Free against the computer. Not while in check.',
+    steps: [],
+  },
   helloPawn: {
     name: 'Hello Pawn',
     power: 3,
@@ -139,7 +156,34 @@ export const SPELLS = {
 
 export const SPELL_IDS = Object.keys(SPELLS)
 
-// Three random cards; duplicates are possible.
+// How likely a random card is to come from each group of powers. Within a group, every spell is
+// equally likely. A group with no spells is skipped, and the others share its chance in proportion.
+export const POWER_ODDS = [
+  { powers: [1, 2], chance: 0.5 },
+  { powers: [3], chance: 0.25 },
+  { powers: [4], chance: 0.15 },
+  { powers: [5], chance: 0.1 },
+]
+
+const spellsOfPowers = (powers) => SPELL_IDS.filter((id) => powers.includes(SPELLS[id].power))
+
+// One random spell id, by POWER_ODDS.
+export function randomSpell() {
+  const groups = POWER_ODDS.map((g) => ({ ...g, spells: spellsOfPowers(g.powers) })).filter((g) => g.spells.length)
+  const total = groups.reduce((sum, g) => sum + g.chance, 0)
+  let roll = Math.random() * total
+  let group = groups.at(-1)
+  for (const g of groups) {
+    roll -= g.chance
+    if (roll < 0) {
+      group = g
+      break
+    }
+  }
+  return group.spells[Math.floor(Math.random() * group.spells.length)]
+}
+
+// Random cards (three unless told otherwise); duplicates are possible.
 export function dealRandomHand(size = 3) {
-  return Array.from({ length: size }, () => SPELL_IDS[Math.floor(Math.random() * SPELL_IDS.length)])
+  return Array.from({ length: size }, randomSpell)
 }

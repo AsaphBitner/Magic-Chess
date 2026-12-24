@@ -7,7 +7,10 @@ import { CURRENCY } from '../currency'
 // can't change their own balance or inventory (see supabase/migrations); these can't be trusted.
 //
 // An account: { id, username, name, country, chessbucks, inventory: { spellId: count },
-//               history: [{ at, amount, reason, balanceAfter }] }
+//               history: [{ at, amount, reason, balanceAfter }], lastPaidDraw: 'YYYY-MM-DD' | undefined }
+
+// Today's date in this browser's time zone, for the once-a-day limit on Pay to Draw.
+export const today = () => new Date().toLocaleDateString('en-CA')
 
 const ledger = (account, amount, reason) => ({
   ...account,
@@ -75,6 +78,8 @@ export const useAccounts = create(
           update(id, (a) => ({ ...a, inventory }))
           return true
         },
+
+        markPaidDraw: (id) => update(id, (a) => ({ ...a, lastPaidDraw: today() })),
 
         addChessbucks: (id, amount, reason) => {
           if (amount) update(id, (a) => ledger(a, amount, reason))

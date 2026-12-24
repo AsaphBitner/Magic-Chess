@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Magic Chess is chess with one-use spell cards. Standard chess and all 19 spells are implemented, following the rulings in the documents below. Each player gets three cards per game (the New game window can turn spells off). Games against the computer are practice: each side's deck is set up in the New game window (`src/decks.js`: 0–50 cards, any picked by hand and the rest random, one to five full decks, or an infinite deck whose cards are never used up, which the engine tracks in `infinite`). It is a client-only React 19 + Vite + Zustand app in plain JavaScript (no TypeScript): two players share one screen, or one plays a bot.
+Magic Chess is chess with one-use spell cards. Standard chess and all 21 spells are implemented, following the rulings in the documents below. Each player gets three cards per game (the New game window can turn spells off); random cards are weighted by power (`POWER_ODDS` in `src/magic/spells.js`). Games against the computer are practice: each side's deck is set up in the New game window (`src/decks.js`: 0–50 cards, any picked by hand and the rest random, one to five full decks, or an infinite deck whose cards are never used up, which the engine tracks in `infinite`). It is a client-only React 19 + Vite + Zustand app in plain JavaScript (no TypeScript): two players share one screen, or one plays a bot.
 
 ## Commands
 
